@@ -1,0 +1,11 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+docs/screenshot.png
+tests
+validation
+scripts
+space
+app.py

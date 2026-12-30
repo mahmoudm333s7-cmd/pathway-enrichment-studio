@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathway Enrichment Studio</title>
+<style>
+  :root { --ink:#18202a; --muted:#5b6573; --line:#e3e7ec; --accent:#2f5fd0; --warn:#b45309; --bad:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fbfbfc; }
+  header { padding:28px 20px 12px; max-width:1080px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:26px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:0; max-width:820px; }
+  main { max-width:1080px; margin:0 auto; padding:0 20px 60px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; margin:16px 0; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  input[type=file], input[type=number], input[type=text], select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; }
+  button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:progress; }
+  button.ghost { background:#fff; color:var(--accent); }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .banner { border-radius:9px; padding:12px 14px; margin:14px 0; font-size:14px; }
+  .banner.error { background:#fef3f2; border:1px solid #fda29b; color:var(--bad); }
+  .banner.warn { background:#fffaeb; border:1px solid #fedf89; color:var(--warn); }
+  .banner.ok { background:#f0f9ff; border:1px solid #b9e0fe; color:#175cd3; }
+  .muted { color:var(--muted); }
+  details summary { cursor:pointer; color:var(--accent); font-size:13px; }
+  .scroll { max-height:320px; overflow:auto; }
+  #chart svg { width:100%; height:auto; display:block; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pathway Enrichment Studio</h1>
+  <p class="sub">Over-representation analysis and preranked GSEA for gene-level results. Identifier mapping is
+  explicit and audited: a namespace mismatch stops the analysis with a message instead of returning an empty
+  table. Same analysis code as the command-line tool.</p>
+</header>
+
+<main>
+  <section>
+    <h2>1. Inputs</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div>
+        <label for="method">Method</label>
+        <select id="method">
+          <option value="ora">ORA (significant list + background)</option>
+          <option value="gsea">Preranked GSEA (ranked list)</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid" id="ora-inputs">
+      <div>
+        <label for="significant">Significant gene list (one ID per line)</label>
+        <input type="file" id="significant" accept=".txt,.tsv,.csv">
+      </div>
+      <div>
+        <label for="background">Background: genes tested (one ID per line)</label>
+        <input type="file" id="background" accept=".txt,.tsv,.csv">
+      </div>
+    </div>
+    <div class="grid hidden" id="gsea-inputs">
+      <div>
+        <label for="ranked">Ranked table (TSV with gene_id and a score column)</label>
+        <input type="file" id="ranked" accept=".tsv,.txt,.csv">
+      </div>
+      <div>
+        <label for="score_column">Score column</label>
+        <input type="text" id="score_column" value="stat">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Gene sets and identifiers</h2>
+    <div class="grid">
+      <div>
+        <label for="gmt_mode">Gene sets</label>
+        <select id="gmt_mode">
+          <option value="bundled">Bundled Reactome v99 panel (12 human pathways)</option>
+          <option value="custom">Upload a GMT file</option>
+        </select>
+      </div>
+      <div id="gmt_upload_wrap" class="hidden">
+        <label for="gmt">GMT file</label>
+        <input type="file" id="gmt" accept=".gmt,.txt">
+      </div>
+      <div>
+        <label for="map_mode">Identifier map</label>
+        <select id="map_mode">
+          <option value="bundled">Bundled HGNC symbol to Ensembl</option>
+          <option value="custom">Upload a map (from_id / to_id TSV)</option>
+          <option value="none">No map</option>
+        </select>
+      </div>
+      <div id="map_upload_wrap" class="hidden">
+        <label for="id_map">Map file</label>
+        <input type="file" id="id_map" accept=".tsv,.txt">
+      </div>
+      <div>
+        <label for="direction">Mapping direction</label>
+        <select id="direction">
+          <option value="input-to-sets">input to gene sets</option>
+          <option value="sets-to-input">gene sets to input</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Parameters</h2>
+    <div class="grid">
+      <div><label for="min_size">Minimum gene-set size</label><input type="number" id="min_size" value="5" min="1" max="500"></div>
+      <div><label for="max_size">Maximum gene-set size</label><input type="number" id="max_size" value="500" min="1" max="5000"></div>
+      <div><label for="permutations">Permutations (GSEA)</label><input type="number" id="permutations" value="1000" min="100" max="2000" step="100"></div>
+      <div><label for="seed">Random seed</label><input type="number" id="seed" value="7" min="0" max="1000000"></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button id="run">Run analysis</button>
+      <button id="download" class="ghost hidden">Download results TSV</button>
+      <span class="muted" id="status"></span>
+    </div>
+    <p class="note">Limits on this hosted version: 5,000 ranked genes, 2,000 permutations, and a work budget of
+    80 million (genes x permutations x gene sets) so a request cannot outlive the function. Use the CLI for
+    genome-scale runs.</p>
+  </section>
+
+  <div id="messages"></div>
+
+  <section id="mapping_section" class="hidden">
+    <h2>Identifier mapping</h2>
+    <div id="mapping"></div>
+  </section>
+
+  <section id="results_section" class="hidden">
+    <h2>Results</h2>
+    <div id="results"></div>
+    <div id="chart" style="margin-top:18px"></div>
+    <p class="note">Enrichment is an association between your list and a gene set. It is not evidence of pathway
+    activation, causality or mechanism. Check organism, identifier mapping, tested-gene background and gene-set
+    version before reading anything into these numbers.</p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let lastResults = null;
+
+function show(el, visible) { el.classList.toggle("hidden", !visible); }
+
+$("method").addEventListener("change", () => {
+  const gsea = $("method").value === "gsea";
+  show($("gsea-inputs"), gsea); show($("ora-inputs"), !gsea);
+});
+$("gmt_mode").addEventListener("change", () => show($("gmt_upload_wrap"), $("gmt_mode").value === "custom"));
+$("map_mode").addEventListener("change", () => show($("map_upload_wrap"), $("map_mode").value === "custom"));
+
+function readFile(input) {
+  return new Promise((resolve) => {
+    const file = input.files[0];
+    if (!file) { resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => resolve(null);
+    reader.readAsText(file);
+  });
+}
+
+function banner(kind, html) {
+  const div = document.createElement("div");
+  div.className = "banner " + kind;
+  div.innerHTML = html;
+  $("messages").appendChild(div);
+}
+
+function fmt(value) {
+  if (typeof value !== "number") return value ?? "";
+  if (Number.isInteger(value)) return String(value);
+  return Math.abs(value) >= 1e-3 ? value.toFixed(4) : value.toExponential(2);
+}
+
+function renderMapping(mapping) {
+  const parts = [];
+  if (!mapping.applied) {
+    parts.push(`<p class="note">No map used. Input namespace: <b>${mapping.input_id_type.type}</b>, gene-set
+      namespace: <b>${mapping.gene_set_id_type.type}</b>, overlap ${mapping.overlap_with_gene_sets} IDs
+      (${(mapping.overlap_fraction * 100).toFixed(1)}%).</p>`);
+  } else {
+    parts.push(`<p class="note">Map: <b>${mapping.source || "custom"}</b> (${mapping.version || "no version recorded"}),
+      direction <b>${mapping.direction}</b>. Input namespace: <b>${mapping.input_id_type.type}</b>, gene-set
+      namespace: <b>${mapping.gene_set_id_type.type}</b>, overlap ${mapping.overlap_with_gene_sets} IDs
+      (${(mapping.overlap_fraction * 100).toFixed(1)}%).</p>`);
+    const groups = mapping.groups || {};
+    const names = Object.keys(groups);
+    if (names.length) {
+      let html = `<table><thead><tr><th>group</th><th class="num">input IDs</th><th class="num">mapped</th>
+        <th class="num">unmapped</th><th class="num">one-to-many</th><th class="num">collapsed</th></tr></thead><tbody>`;
+      for (const name of names) {
+        const g = groups[name];
+        html += `<tr><td>${name}</td><td class="num">${g.input_ids}</td><td class="num">${g.mapped_ids}</td>
+          <td class="num">${g.unmapped}</td><td class="num">${g.one_to_many}</td>
+          <td class="num">${g.collapsed_to_existing_target}</td></tr>`;
+      }
+      parts.push(html + "</tbody></table>");
+    }
+    if (mapping.detail && mapping.detail.length) {
+      let html = `<details><summary>Per-identifier mapping (showing ${mapping.detail.length} of
+        ${mapping.detail_total})</summary><div class="scroll"><table><thead><tr><th>input</th><th>mapped</th>
+        <th>status</th></tr></thead><tbody>`;
+      for (const row of mapping.detail) {
+        html += `<tr><td>${row.input_id}</td><td>${row.mapped_ids || "&mdash;"}</td><td>${row.status}</td></tr>`;
+      }
+      parts.push(html + "</tbody></table></div></details>");
+    }
+  }
+  $("mapping").innerHTML = parts.join("");
+  show($("mapping_section"), true);
+}
+
+function renderResults(results, method) {
+  const columns = method === "ora"
+    ? ["pathway", "set_size", "overlap", "query_size", "background_size", "p_value", "adjusted_p_value"]
+    : ["pathway", "set_size", "enrichment_score", "normalized_enrichment_score", "p_value", "adjusted_p_value"];
+  let html = `<p class="note">${results.length} gene sets tested.</p><table><thead><tr>` +
+    columns.map((c) => `<th>${c.replace(/_/g, " ")}</th>`).join("") + "</tr></thead><tbody>";
+  for (const row of results) {
+    html += "<tr>" + columns.map((c) => {
+      const value = row[c];
+      const numeric = typeof value === "number" && c !== "set_size" && c !== "overlap" && c !== "query_size" && c !== "background_size";
+      return `<td class="${numeric ? "num" : ""}">${fmt(value)}</td>`;
+    }).join("") + "</tr>";
+  }
+  $("results").innerHTML = html + "</tbody></table>";
+  drawChart(results, method);
+  show($("results_section"), true);
+}
+
+function drawChart(results, method) {
+  const metric = method === "ora" ? "adjusted_p_value" : "normalized_enrichment_score";
+  const rows = results.slice()
+    .sort((a, b) => method === "ora" ? a.adjusted_p_value - b.adjusted_p_value
+                                     : Math.abs(b.normalized_enrichment_score) - Math.abs(a.normalized_enrichment_score))
+    .slice(0, 10)
+    .map((row) => ({
+      label: row.pathway,
+      value: method === "ora" ? -Math.log10(Math.max(row.adjusted_p_value, 1e-300)) : row.normalized_enrichment_score,
+    }));
+  if (!rows.length) { $("chart").innerHTML = ""; return; }
+  const width = 900, rowHeight = 30, padLeft = 260, padRight = 70, padTop = 10;
+  const height = padTop * 2 + rows.length * rowHeight;
+  const maxValue = Math.max(...rows.map((r) => Math.abs(r.value)), 1e-9);
+  const plotWidth = width - padLeft - padRight;
+  const zero = method === "ora" ? padLeft : padLeft + plotWidth / 2;
+  const scale = method === "ora" ? plotWidth / maxValue : plotWidth / 2 / maxValue;
+  let svg = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Top enriched gene sets">`;
+  rows.forEach((row, i) => {
+    const y = padTop + i * rowHeight;
+    const barLength = Math.abs(row.value) * scale;
+    const x = row.value >= 0 ? zero : zero - barLength;
+    svg += `<text x="${padLeft - 10}" y="${y + rowHeight / 2 + 4}" text-anchor="end" font-size="12"
+      fill="#18202a">${row.label.length > 34 ? row.label.slice(0, 32) + "..." : row.label}</text>`;
+    svg += `<rect x="${x}" y="${y + 6}" width="${Math.max(barLength, 0.5)}" height="${rowHeight - 12}"
+      fill="${row.value >= 0 ? "#2f5fd0" : "#b42318"}" rx="2"></rect>`;
+    svg += `<text x="${row.value >= 0 ? x + barLength + 6 : x - 6}" y="${y + rowHeight / 2 + 4}"
+      text-anchor="${row.value >= 0 ? "start" : "end"}" font-size="11" fill="#5b6573">${row.value.toFixed(2)}</text>`;
+  });
+  if (method === "gsea") {
+    svg += `<line x1="${zero}" y1="${padTop}" x2="${zero}" y2="${height - padTop}" stroke="#c8ced6"></line>`;
+  }
+  svg += "</svg>";
+  $("chart").innerHTML = svg;
+}
+
+$("run").addEventListener("click", async () => {
+  const method = $("method").value;
+  $("messages").innerHTML = "";
+  show($("results_section"), false); show($("mapping_section"), false);
+  $("download").classList.add("hidden");
+  $("run").disabled = true;
+  $("status").textContent = "Running...";
+
+  const payload = {
+    method,
+    score_column: $("score_column").value,
+    direction: $("direction").value,
+    map_mode: $("map_mode").value,
+    min_size: Number($("min_size").value),
+    max_size: Number($("max_size").value),
+    permutations: Number($("permutations").value),
+    seed: Number($("seed").value),
+    gmt: $("gmt_mode").value === "custom" ? await readFile($("gmt")) : null,
+    id_map: $("map_mode").value === "custom" ? await readFile($("id_map")) : null,
+  };
+  if (method === "ora") {
+    payload.significant = await readFile($("significant"));
+    payload.background = await readFile($("background"));
+    if (!payload.significant || !payload.background) {
+      banner("error", "<b>Analysis stopped.</b> Choose both a significant list and a background list.");
+      $("run").disabled = false; $("status").textContent = ""; return;
+    }
+  } else {
+    payload.ranked = await readFile($("ranked"));
+    if (!payload.ranked) {
+      banner("error", "<b>Analysis stopped.</b> Choose a ranked table.");
+      $("run").disabled = false; $("status").textContent = ""; return;
+    }
+  }
+  if (payload.gmt_mode === "custom" && !payload.gmt) {
+    banner("error", "<b>Analysis stopped.</b> Choose a GMT file, or use the bundled panel.");
+    $("run").disabled = false; $("status").textContent = ""; return;
+  }
+
+  try {
+    const response = await fetch("/api/enrich", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      const message = (data.error || "unknown error")
+        .replace("Supply --id-map with an explicit mapping", "Choose an identifier map in section 2");
+      banner("error", "<b>Analysis stopped.</b> " + message);
+      $("status").textContent = "";
+      return;
+    }
+    for (const warning of (data.mapping.warnings || [])) banner("warn", "Warning: " + warning);
+    renderMapping(data.mapping);
+    if (!data.results.length) {
+      banner("warn", "No gene set passed the size limits or overlapped the input. Nothing to report.");
+    } else {
+      renderResults(data.results, data.method);
+    }
+    lastResults = data;
+    $("download").classList.remove("hidden");
+    $("status").textContent = "Done.";
+  } catch (error) {
+    banner("error", "<b>Request failed.</b> " + error);
+    $("status").textContent = "";
+  } finally {
+    $("run").disabled = false;
+  }
+});
+
+$("download").addEventListener("click", () => {
+  if (!lastResults) return;
+  const rows = lastResults.results;
+  const columns = Object.keys(rows[0] || {});
+  const text = [columns.join("\t")].concat(rows.map((row) => columns.map((c) =>
+    Array.isArray(row[c]) ? row[c].join(",") : (row[c] ?? "")).join("\t"))).join("\n");
+  const blob = new Blob([text], { type: "text/tab-separated-values" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = lastResults.method + "_results.tsv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+</script>
+</body>
+</html>

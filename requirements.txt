@@ -1,0 +1,4 @@
+# Web UI dependencies (the analysis core itself uses only the standard library).
+streamlit>=1.50,<2
+altair>=5.0
+pandas>=2.0

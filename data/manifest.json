@@ -1,0 +1,31 @@
+{
+  "gene_sets": {
+    "file": "data/reactome_v99_human_panel.gmt",
+    "source": "Reactome",
+    "url": "https://reactome.org/download/current/Ensembl2Reactome_All_Levels.txt",
+    "version": "Reactome v99",
+    "built": "2026-12-29",
+    "pathways": 12,
+    "genes": 1325,
+    "license": "Reactome data is released under CC0; see reactome.org/license",
+    "notes": "Human (Homo sapiens) rows only, all pathway levels, Ensembl gene IDs only (ENST/ENSP rows dropped), without version suffixes."
+  },
+  "id_map": {
+    "file": "data/id_map_symbol_to_ensembl.tsv",
+    "source": "HGNC complete set",
+    "url": "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt",
+    "version": "HGNC download 2026-12-29",
+    "built": "2026-12-29",
+    "rows": 1204,
+    "notes": "Approved symbols only, restricted to genes present in the bundled panel; many-to-many rows are kept."
+  },
+  "demo_inputs": {
+    "files": [
+      "examples/panel_background_symbols.txt",
+      "examples/panel_significant_symbols.txt",
+      "examples/panel_ranked.tsv"
+    ],
+    "notes": "Synthetic selections over the real panel (seed 20261229). They exercise the tool and the mapping path; they are not a biological result."
+  },
+  "unmapped_panel_genes": 121
+}

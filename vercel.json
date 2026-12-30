@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    {
+      "src": "api/enrich.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": ["pathway_enrichment_studio/**", "data/**"],
+        "maxLambdaSize": "50mb",
+        "maxDuration": 30
+      }
+    },
+    { "src": "public/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/enrich", "dest": "api/enrich.py" },
+    { "src": "/(.*)", "dest": "public/$1" }
+  ]
+}

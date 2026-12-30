@@ -1,0 +1,227 @@
+{
+  "gseapy_version": "1.3.2",
+  "python": "3.10.12",
+  "gene_sets": "data/reactome_v99_human_panel.gmt (Reactome v99, 12 human pathways, Ensembl gene IDs)",
+  "inputs": {
+    "significant_genes": 80,
+    "background_genes": 1204,
+    "ranked_genes": 1204
+  },
+  "ora": {
+    "terms_ours": 10,
+    "terms_gseapy": 10,
+    "terms_shared": 10,
+    "term_jaccard": 1.0,
+    "max_abs_p_difference": 1.3345990979019007e-12,
+    "max_abs_q_difference": 8.367750936599805e-13,
+    "spearman_p": 1.0,
+    "rows": [
+      {
+        "pathway": "Apoptosis",
+        "p_ours": 7.676841373452725e-06,
+        "p_gseapy": 7.676841373443555e-06,
+        "q_ours": 1.9192103433631813e-05,
+        "q_gseapy": 1.9192103433608885e-05
+      },
+      {
+        "pathway": "Autophagy",
+        "p_ours": 0.9271373564088671,
+        "p_gseapy": 0.9271373564076151,
+        "q_ours": 0.9996636164865066,
+        "q_gseapy": 0.9996636164856698
+      },
+      {
+        "pathway": "Cell Cycle Checkpoints",
+        "p_ours": 0.002147934001468922,
+        "p_gseapy": 0.0021479340014665953,
+        "q_ours": 0.004295868002937844,
+        "q_gseapy": 0.004295868002933191
+      },
+      {
+        "pathway": "Cellular Senescence",
+        "p_ours": 0.9996636164865066,
+        "p_gseapy": 0.9996636164856698,
+        "q_ours": 0.9996636164865066,
+        "q_gseapy": 0.9996636164856698
+      },
+      {
+        "pathway": "Cellular response to hypoxia",
+        "p_ours": 1.6191812634698695e-36,
+        "p_gseapy": 1.6191812634696624e-36,
+        "q_ours": 1.6191812634698695e-35,
+        "q_gseapy": 1.6191812634696624e-35
+      },
+      {
+        "pathway": "DNA Repair",
+        "p_ours": 0.4828326843500773,
+        "p_gseapy": 0.4828326843502903,
+        "q_ours": 0.8047211405834621,
+        "q_gseapy": 0.8047211405838172
+      },
+      {
+        "pathway": "Glycolysis",
+        "p_ours": 1.7217714205594574e-13,
+        "p_gseapy": 1.7217714205574647e-13,
+        "q_ours": 8.608857102797287e-13,
+        "q_gseapy": 8.608857102787323e-13
+      },
+      {
+        "pathway": "Interleukin-10 signaling",
+        "p_ours": 0.9602675100899715,
+        "p_gseapy": 0.9602675100886369,
+        "q_ours": 0.9996636164865066,
+        "q_gseapy": 0.9996636164856698
+      },
+      {
+        "pathway": "Respiratory electron transport",
+        "p_ours": 0.999217698786823,
+        "p_gseapy": 0.9992176987856098,
+        "q_ours": 0.9996636164865066,
+        "q_gseapy": 0.9996636164856698
+      },
+      {
+        "pathway": "p53-Dependent G1/S DNA damage checkpoint",
+        "p_ours": 8.178034379544623e-13,
+        "p_gseapy": 8.17803437953691e-13,
+        "q_ours": 2.726011459848208e-12,
+        "q_gseapy": 2.726011459845637e-12
+      }
+    ]
+  },
+  "gsea": {
+    "terms_ours": 12,
+    "terms_gseapy": 12,
+    "terms_shared": 12,
+    "spearman_es": 1.0,
+    "max_abs_es_difference": 4.218847493575595e-15,
+    "spearman_nes": 1.0,
+    "max_abs_nes_difference": 0.050036782126209545,
+    "top5_overlap": 5,
+    "top5_ours": [
+      "Cellular response to hypoxia",
+      "p53-Dependent G1/S DNA damage checkpoint",
+      "Apoptosis",
+      "Cell Cycle Checkpoints",
+      "Detoxification of Reactive Oxygen Species"
+    ],
+    "top5_gseapy": [
+      "Cellular response to hypoxia",
+      "p53-Dependent G1/S DNA damage checkpoint",
+      "Apoptosis",
+      "Cell Cycle Checkpoints",
+      "Detoxification of Reactive Oxygen Species"
+    ],
+    "permutations": 1000,
+    "seed": 7,
+    "rows": [
+      {
+        "pathway": "Apoptosis",
+        "es_ours": 0.30610426765008275,
+        "es_gseapy": 0.30610426765008003,
+        "nes_ours": 1.5688133785638236,
+        "nes_gseapy": 1.5776348606047657,
+        "p_ours": 0.003996003996003996,
+        "p_gseapy": 0.0027397260273972603
+      },
+      {
+        "pathway": "Autophagy",
+        "es_ours": 0.19684361873230166,
+        "es_gseapy": 0.1968436187323018,
+        "nes_ours": 1.0103729978372153,
+        "nes_gseapy": 1.0027180082302694,
+        "p_ours": 0.3166833166833167,
+        "p_gseapy": 0.4482758620689655
+      },
+      {
+        "pathway": "Base-Excision Repair, AP Site Formation",
+        "es_ours": -0.24262175255337357,
+        "es_gseapy": -0.2426217525533755,
+        "nes_ours": -1.169854925338576,
+        "nes_gseapy": -1.1327666307491366,
+        "p_ours": 0.07092907092907093,
+        "p_gseapy": 0.23306233062330622
+      },
+      {
+        "pathway": "Cell Cycle Checkpoints",
+        "es_ours": 0.27461931883066126,
+        "es_gseapy": 0.274619318830663,
+        "nes_ours": 1.5242782528125773,
+        "nes_gseapy": 1.51097019242461,
+        "p_ours": 0.002997002997002997,
+        "p_gseapy": 0.0012836970474967907
+      },
+      {
+        "pathway": "Cellular Senescence",
+        "es_ours": -0.18412122808305698,
+        "es_gseapy": -0.18412122808305553,
+        "nes_ours": -1.0621667708121634,
+        "nes_gseapy": -1.0739402844492425,
+        "p_ours": 0.08491508491508491,
+        "p_gseapy": 0.28832116788321166
+      },
+      {
+        "pathway": "Cellular response to hypoxia",
+        "es_ours": 0.7361164933635154,
+        "es_gseapy": 0.7361164933635196,
+        "nes_ours": 3.2048554004951963,
+        "nes_gseapy": 3.244404075096887,
+        "p_ours": 0.000999000999000999,
+        "p_gseapy": 0.0
+      },
+      {
+        "pathway": "DNA Repair",
+        "es_ours": 0.23866451976663872,
+        "es_gseapy": 0.2386645197666376,
+        "nes_ours": 1.3415454980499997,
+        "nes_gseapy": 1.3418199022767856,
+        "p_ours": 0.011988011988011988,
+        "p_gseapy": 0.01832460732984293
+      },
+      {
+        "pathway": "Detoxification of Reactive Oxygen Species",
+        "es_ours": -0.326601514723857,
+        "es_gseapy": -0.32660151472385607,
+        "nes_ours": -1.379591206377763,
+        "nes_gseapy": -1.3599878648871597,
+        "p_ours": 0.025974025974025976,
+        "p_gseapy": 0.06326034063260341
+      },
+      {
+        "pathway": "Glycolysis",
+        "es_ours": -0.12195289407400754,
+        "es_gseapy": -0.12195289407400654,
+        "nes_ours": -0.6124427799486565,
+        "nes_gseapy": -0.596444590529202,
+        "p_ours": 0.37962037962037964,
+        "p_gseapy": 0.9892761394101877
+      },
+      {
+        "pathway": "Interleukin-10 signaling",
+        "es_ours": -0.21207039517639836,
+        "es_gseapy": -0.21207039517639656,
+        "nes_ours": -0.9401128603579411,
+        "nes_gseapy": -0.9335123684775473,
+        "p_ours": 0.21178821178821178,
+        "p_gseapy": 0.5390835579514824
+      },
+      {
+        "pathway": "Respiratory electron transport",
+        "es_ours": -0.16080201684232914,
+        "es_gseapy": -0.16080201684232787,
+        "nes_ours": -0.9178675488186945,
+        "nes_gseapy": -0.9124164651894284,
+        "p_ours": 0.1998001998001998,
+        "p_gseapy": 0.7024539877300614
+      },
+      {
+        "pathway": "p53-Dependent G1/S DNA damage checkpoint",
+        "es_ours": 0.6125537643236938,
+        "es_gseapy": 0.6125537643236899,
+        "nes_ours": 2.603585084402361,
+        "nes_gseapy": 2.5535483022761514,
+        "p_ours": 0.000999000999000999,
+        "p_gseapy": 0.0
+      }
+    ]
+  }
+}

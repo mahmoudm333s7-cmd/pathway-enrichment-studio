@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pathway-enrichment-studio"
+version = "0.4.0"
+description = "Transparent over-representation analysis and preranked GSEA"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Mahmoud Mohamed KhalafAllah"}]
+
+[project.scripts]
+pathway-enrichment-studio = "pathway_enrichment_studio.cli:main"
+
+[tool.setuptools]
+# The repository also holds top-level data/, scripts/ and validation/ directories;
+# name the package explicitly so flat-layout auto-discovery cannot fail or guess.
+packages = ["pathway_enrichment_studio"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
