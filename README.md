@@ -65,6 +65,15 @@ A hosted copy of the same analysis runs at **https://pathway-enrichment-studio.v
 static page plus one Python function, same package and same bundled panel). Deployment notes for that, for
 Hugging Face Spaces and for Streamlit Community Cloud: `docs/deployment.md`.
 
+The hosted page includes **Load example data** for both ORA and GSEA. Select a method, load the
+synthetic example, then run the analysis. Results can be downloaded as TSV alongside an analysis
+JSON manifest containing effective settings, software version and SHA-256 input fingerprints.
+The manifest does not contain the input gene lists. To reproduce a run, retain the original files
+and the manifest. Rebuild the bundled web example with `python scripts/build_web_examples.py`.
+
+The hosted page sends uploaded files to the analysis server when you run a request. Avoid uploading
+confidential or sensitive data. Use the local CLI for private analysis.
+
 ## ORA: use a defensible background
 
 ```bash
@@ -115,7 +124,9 @@ GMT is one pathway per line: pathway name, description, then member IDs separate
 
 ## Statistics and interpretation
 
-- ORA uses the hypergeometric upper tail and Benjamini–Hochberg adjustment across tested gene sets.
+- ORA uses the hypergeometric upper tail and Benjamini–Hochberg adjustment across all gene sets
+  passing the size limits after intersection with the background. Zero-overlap sets are included
+  with p=1 so the testing family does not depend on the observed significant list.
 - GSEA uses a weighted running-sum score and reproducible **gene-set permutations**. Its empirical p-values use a +1 correction; adjusted values are BH-adjusted p-values, not the classic GSEA FDR q-value. Gene-set permutations do not preserve gene-gene correlation as phenotype-label permutations can.
 - Gene-set size limits are configurable. Empty or out-of-universe inputs are rejected.
 - Outputs: JSON with analysis metadata (including the full identifier-mapping audit), TSV results, a mapping-audit TSV, and a portable HTML report.
@@ -123,9 +134,8 @@ GMT is one pathway per line: pathway name, description, then member IDs separate
 
 ## Validation
 
-`validation/gseapy_comparison.md` compares this implementation against GSEApy 1.3.2 on identical inputs (same gene sets, background, list and ranking). Headline results:
+`validation/gseapy_comparison.md` compares this implementation against GSEApy 1.3.2 on identical inputs (same gene sets, background, list and ranking). GSEApy omits zero-overlap ORA terms. The comparison restores them with p=1 and recalculates BH with SciPy over the same testing family. Previous recorded results predate this correction. Headline results for GSEA:
 
-- ORA: same gene sets tested, largest p-value difference 1.3e-12, BH-adjusted values agree to 8.4e-13.
 - Preranked GSEA: enrichment scores agree to 4e-15, NES Spearman correlation 1.0, identical top five gene sets.
 
 Regenerate with `python validation/compare_with_gseapy.py` after installing `validation/requirements.txt`. clusterProfiler was not used: R and Bioconductor were not available in the validation environment.

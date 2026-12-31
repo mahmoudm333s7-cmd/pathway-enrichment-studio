@@ -22,9 +22,9 @@ def run_ora(significant: set[str], background: set[str], gene_sets: dict[str, se
         if size < min_size or size > max_size:
             continue
         overlap = query & effective
-        if not overlap:
-            continue
-        p = hypergeom_sf(len(overlap) - 1, len(background), size, len(query))
+        # Include every size-eligible set in the multiple-testing family.
+        # A set with zero observed overlap has an upper-tail p-value of 1.
+        p = hypergeom_sf(len(overlap) - 1, len(background), size, len(query)) if overlap else 1.0
         results.append({"pathway": name, "set_size": size, "overlap": len(overlap),
                         "query_size": len(query), "background_size": len(background),
                         "p_value": p, "genes": sorted(overlap),

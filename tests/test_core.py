@@ -33,6 +33,18 @@ def test_ora_returns_overlap_and_adjusted_p_value():
     assert 0 <= result[0]["adjusted_p_value"] <= 1
 
 
+def test_ora_includes_zero_overlap_sets_in_bh_family():
+    background = {f"g{i}" for i in range(10)}
+    results = run_ora({"g0", "g1", "g2"}, background,
+                      {"A": {"g0", "g1", "g2"}, "B": {"g3", "g4", "g5"}}, min_size=1)
+    assert len(results) == 2
+    assert results[0]["p_value"] == pytest.approx(1 / 120)
+    assert results[0]["adjusted_p_value"] == pytest.approx(2 / 120)
+    assert results[1]["overlap"] == 0
+    assert results[1]["p_value"] == pytest.approx(1)
+    assert results[1]["adjusted_p_value"] == pytest.approx(1)
+
+
 def test_gsea_score_sign_tracks_enrichment_direction():
     ranked = [(f"g{i}", 10-i) for i in range(10)]
     assert enrichment_score(ranked, {"g0", "g1", "g2"}) > 0

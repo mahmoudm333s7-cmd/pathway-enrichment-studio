@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Include zero-overlap ORA sets in the BH testing family.
+- Add hosted examples, method-specific controls, privacy guidance and documentation links.
+- Return and download an analysis manifest with settings and SHA-256 fingerprints.
+
 ## 0.4.0
 
 - Hosted web front end on Vercel (`public/index.html` + `api/enrich.py`): the same analysis package and the

@@ -22,6 +22,10 @@
   button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   button:disabled { opacity:.55; cursor:progress; }
   button.ghost { background:#fff; color:var(--accent); }
+  a { color:var(--accent); }
+  .privacy { border-left:3px solid var(--accent); padding-left:12px; }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f5f7fa; padding:12px; border-radius:8px; font-size:12px; }
+  #results, #mapping { overflow-x:auto; }
   table { border-collapse:collapse; width:100%; font-size:13px; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
@@ -44,11 +48,20 @@
   <p class="sub">Over-representation analysis and preranked GSEA for gene-level results. Identifier mapping is
   explicit and audited: a namespace mismatch stops the analysis with a message instead of returning an empty
   table. Same analysis code as the command-line tool.</p>
+  <p class="sub"><a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio">GitHub repository</a> ·
+  <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio#statistics-and-interpretation">Methods and interpretation</a> ·
+  <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio#quick-start-with-the-bundled-data">CLI guide</a></p>
 </header>
 
 <main>
   <section>
     <h2>1. Inputs</h2>
+    <div class="row" style="margin-bottom:14px">
+      <button id="load_example" class="ghost" type="button">Load example data</button>
+      <span class="muted" id="example_status" role="status"></span>
+    </div>
+    <p class="note privacy">Files are sent to the hosted analysis server when you run an analysis. Do not upload
+    confidential or sensitive data. For private analyses, use the local CLI.</p>
     <div class="row" style="margin-bottom:14px">
       <div>
         <label for="method">Method</label>
@@ -121,13 +134,13 @@
     <div class="grid">
       <div><label for="min_size">Minimum gene-set size</label><input type="number" id="min_size" value="5" min="1" max="500"></div>
       <div><label for="max_size">Maximum gene-set size</label><input type="number" id="max_size" value="500" min="1" max="5000"></div>
-      <div><label for="permutations">Permutations (GSEA)</label><input type="number" id="permutations" value="1000" min="100" max="2000" step="100"></div>
-      <div><label for="seed">Random seed</label><input type="number" id="seed" value="7" min="0" max="1000000"></div>
+      <div class="gsea-parameter hidden"><label for="permutations">Permutations (GSEA)</label><input type="number" id="permutations" value="1000" min="100" max="2000" step="100"></div>
+      <div class="gsea-parameter hidden"><label for="seed">Random seed</label><input type="number" id="seed" value="7" min="0" max="1000000"></div>
     </div>
     <div class="row" style="margin-top:16px">
       <button id="run">Run analysis</button>
       <button id="download" class="ghost hidden">Download results TSV</button>
-      <span class="muted" id="status"></span>
+      <span class="muted" id="status" role="status"></span>
     </div>
     <p class="note">Limits on this hosted version: 5,000 ranked genes, 2,000 permutations, and a work budget of
     80 million (genes x permutations x gene sets) so a request cannot outlive the function. Use the CLI for
@@ -143,6 +156,11 @@
 
   <section id="results_section" class="hidden">
     <h2>Results</h2>
+    <details id="analysis_details">
+      <summary>Analysis settings and SHA-256 fingerprint</summary>
+      <pre id="analysis_manifest"></pre>
+      <button id="download_manifest" class="ghost" type="button">Download analysis JSON</button>
+    </details>
     <div id="results"></div>
     <div id="chart" style="margin-top:18px"></div>
     <p class="note">Enrichment is an association between your list and a gene set. It is not evidence of pathway
@@ -157,9 +175,46 @@ let lastResults = null;
 
 function show(el, visible) { el.classList.toggle("hidden", !visible); }
 
-$("method").addEventListener("change", () => {
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+let exampleData = null;
+let usingExample = false;
+function updateMethod() {
   const gsea = $("method").value === "gsea";
   show($("gsea-inputs"), gsea); show($("ora-inputs"), !gsea);
+  document.querySelectorAll(".gsea-parameter").forEach(el => show(el, gsea));
+}
+$("method").addEventListener("change", () => {
+  updateMethod();
+});
+function clearExample() {
+  usingExample = false;
+  $("example_status").textContent = "";
+}
+["significant", "background", "ranked"].forEach(id => $(id).addEventListener("change", clearExample));
+$("load_example").addEventListener("click", async () => {
+  $("load_example").disabled = true;
+  try {
+    if (!exampleData) {
+      const response = await fetch("/example-data.json");
+      if (!response.ok) throw new Error("Could not load example data.");
+      exampleData = await response.json();
+    }
+    ["significant", "background", "ranked"].forEach(id => { $(id).value = ""; });
+    $("gmt_mode").value = "bundled"; $("map_mode").value = "bundled";
+    $("direction").value = "input-to-sets"; $("score_column").value = "stat";
+    $("min_size").value = "5"; $("max_size").value = "500";
+    $("permutations").value = "200"; $("seed").value = "7";
+    show($("gmt_upload_wrap"), false); show($("map_upload_wrap"), false);
+    usingExample = true;
+    $("example_status").textContent = "Synthetic example loaded for ORA or GSEA. Select a method and run.";
+  } catch (error) {
+    $("example_status").textContent = String(error);
+  } finally { $("load_example").disabled = false; }
 });
 $("gmt_mode").addEventListener("change", () => show($("gmt_upload_wrap"), $("gmt_mode").value === "custom"));
 $("map_mode").addEventListener("change", () => show($("map_upload_wrap"), $("map_mode").value === "custom"));
@@ -195,7 +250,7 @@ function renderMapping(mapping) {
       namespace: <b>${mapping.gene_set_id_type.type}</b>, overlap ${mapping.overlap_with_gene_sets} IDs
       (${(mapping.overlap_fraction * 100).toFixed(1)}%).</p>`);
   } else {
-    parts.push(`<p class="note">Map: <b>${mapping.source || "custom"}</b> (${mapping.version || "no version recorded"}),
+    parts.push(`<p class="note">Map: <b>${escapeHtml(mapping.source || "custom")}</b> (${escapeHtml(mapping.version || "no version recorded")}),
       direction <b>${mapping.direction}</b>. Input namespace: <b>${mapping.input_id_type.type}</b>, gene-set
       namespace: <b>${mapping.gene_set_id_type.type}</b>, overlap ${mapping.overlap_with_gene_sets} IDs
       (${(mapping.overlap_fraction * 100).toFixed(1)}%).</p>`);
@@ -217,7 +272,7 @@ function renderMapping(mapping) {
         ${mapping.detail_total})</summary><div class="scroll"><table><thead><tr><th>input</th><th>mapped</th>
         <th>status</th></tr></thead><tbody>`;
       for (const row of mapping.detail) {
-        html += `<tr><td>${row.input_id}</td><td>${row.mapped_ids || "&mdash;"}</td><td>${row.status}</td></tr>`;
+        html += `<tr><td>${escapeHtml(row.input_id)}</td><td>${escapeHtml(row.mapped_ids) || "&mdash;"}</td><td>${escapeHtml(row.status)}</td></tr>`;
       }
       parts.push(html + "</tbody></table></div></details>");
     }
@@ -236,7 +291,7 @@ function renderResults(results, method) {
     html += "<tr>" + columns.map((c) => {
       const value = row[c];
       const numeric = typeof value === "number" && c !== "set_size" && c !== "overlap" && c !== "query_size" && c !== "background_size";
-      return `<td class="${numeric ? "num" : ""}">${fmt(value)}</td>`;
+      return `<td class="${numeric ? "num" : ""}">${escapeHtml(fmt(value))}</td>`;
     }).join("") + "</tr>";
   }
   $("results").innerHTML = html + "</tbody></table>";
@@ -267,7 +322,7 @@ function drawChart(results, method) {
     const barLength = Math.abs(row.value) * scale;
     const x = row.value >= 0 ? zero : zero - barLength;
     svg += `<text x="${padLeft - 10}" y="${y + rowHeight / 2 + 4}" text-anchor="end" font-size="12"
-      fill="#18202a">${row.label.length > 34 ? row.label.slice(0, 32) + "..." : row.label}</text>`;
+      fill="#18202a">${escapeHtml(row.label.length > 34 ? row.label.slice(0, 32) + "..." : row.label)}</text>`;
     svg += `<rect x="${x}" y="${y + 6}" width="${Math.max(barLength, 0.5)}" height="${rowHeight - 12}"
       fill="${row.value >= 0 ? "#2f5fd0" : "#b42318"}" rx="2"></rect>`;
     svg += `<text x="${row.value >= 0 ? x + barLength + 6 : x - 6}" y="${y + rowHeight / 2 + 4}"
@@ -301,21 +356,25 @@ $("run").addEventListener("click", async () => {
     id_map: $("map_mode").value === "custom" ? await readFile($("id_map")) : null,
   };
   if (method === "ora") {
-    payload.significant = await readFile($("significant"));
-    payload.background = await readFile($("background"));
+    payload.significant = usingExample ? exampleData.significant : await readFile($("significant"));
+    payload.background = usingExample ? exampleData.background : await readFile($("background"));
     if (!payload.significant || !payload.background) {
       banner("error", "<b>Analysis stopped.</b> Choose both a significant list and a background list.");
       $("run").disabled = false; $("status").textContent = ""; return;
     }
   } else {
-    payload.ranked = await readFile($("ranked"));
+    payload.ranked = usingExample ? exampleData.ranked : await readFile($("ranked"));
     if (!payload.ranked) {
       banner("error", "<b>Analysis stopped.</b> Choose a ranked table.");
       $("run").disabled = false; $("status").textContent = ""; return;
     }
   }
-  if (payload.gmt_mode === "custom" && !payload.gmt) {
+  if ($("gmt_mode").value === "custom" && !payload.gmt) {
     banner("error", "<b>Analysis stopped.</b> Choose a GMT file, or use the bundled panel.");
+    $("run").disabled = false; $("status").textContent = ""; return;
+  }
+  if ($("map_mode").value === "custom" && !payload.id_map) {
+    banner("error", "<b>Analysis stopped.</b> Choose an identifier map file.");
     $("run").disabled = false; $("status").textContent = ""; return;
   }
 
@@ -329,40 +388,50 @@ $("run").addEventListener("click", async () => {
     if (!response.ok) {
       const message = (data.error || "unknown error")
         .replace("Supply --id-map with an explicit mapping", "Choose an identifier map in section 2");
-      banner("error", "<b>Analysis stopped.</b> " + message);
+      banner("error", "<b>Analysis stopped.</b> " + escapeHtml(message));
       $("status").textContent = "";
       return;
     }
-    for (const warning of (data.mapping.warnings || [])) banner("warn", "Warning: " + warning);
+    for (const warning of (data.mapping.warnings || [])) banner("warn", "Warning: " + escapeHtml(warning));
     renderMapping(data.mapping);
     if (!data.results.length) {
-      banner("warn", "No gene set passed the size limits or overlapped the input. Nothing to report.");
+      banner("warn", "No gene set passed the analysis eligibility rules. Nothing to report.");
+      $("results").innerHTML = ""; $("chart").innerHTML = "";
+      show($("results_section"), true);
     } else {
       renderResults(data.results, data.method);
     }
     lastResults = data;
+    $("analysis_manifest").textContent = JSON.stringify(data.analysis, null, 2);
+    $("analysis_details").open = false;
     $("download").classList.remove("hidden");
     $("status").textContent = "Done.";
   } catch (error) {
-    banner("error", "<b>Request failed.</b> " + error);
+    banner("error", "<b>Request failed.</b> " + escapeHtml(error));
     $("status").textContent = "";
   } finally {
     $("run").disabled = false;
   }
 });
 
+function downloadText(text, type, filename) {
+  const blob = new Blob([text], { type });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+$("download_manifest").addEventListener("click", () => {
+  if (lastResults) downloadText(JSON.stringify(lastResults.analysis, null, 2), "application/json", "analysis.json");
+});
 $("download").addEventListener("click", () => {
   if (!lastResults) return;
   const rows = lastResults.results;
   const columns = Object.keys(rows[0] || {});
   const text = [columns.join("\t")].concat(rows.map((row) => columns.map((c) =>
     Array.isArray(row[c]) ? row[c].join(",") : (row[c] ?? "")).join("\t"))).join("\n");
-  const blob = new Blob([text], { type: "text/tab-separated-values" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = lastResults.method + "_results.tsv";
-  link.click();
-  URL.revokeObjectURL(link.href);
+  downloadText(text, "text/tab-separated-values", lastResults.method + "_results.tsv");
 });
 </script>
 </body>

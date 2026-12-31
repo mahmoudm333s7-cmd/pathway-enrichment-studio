@@ -18,6 +18,7 @@ back as HTTP 400 with {"error": "<same message the CLI prints>"}.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import tempfile
@@ -29,6 +30,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from pathway_enrichment_studio.gsea import run_gsea  # noqa: E402
+from pathway_enrichment_studio import __version__  # noqa: E402
 from pathway_enrichment_studio.ids import (DIRECTIONS, guard_namespaces, map_gene_sets,  # noqa: E402
                                            map_ids, map_ranked_rows, read_id_map)
 from pathway_enrichment_studio.io import read_gene_list, read_gmt, read_ranked_table  # noqa: E402
@@ -65,6 +67,37 @@ def _write(directory: Path, name: str, text: str) -> str:
     path = directory / name
     path.write_text(text, encoding="utf-8")
     return str(path)
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _analysis_manifest(payload: dict, method: str, direction: str, map_mode: str,
+                       min_size: int, max_size: int, permutations: int, seed: int) -> dict:
+    """Record effective settings and input hashes without returning raw inputs."""
+    settings = {"method": method, "min_size": min_size, "max_size": max_size,
+                "map_mode": map_mode, "mapping_direction": direction if map_mode != "none" else None}
+    if method == "gsea":
+        settings.update({"score_column": (payload.get("score_column") or "stat").strip() or "stat",
+                         "permutations": permutations, "seed": seed, "weight": 1.0,
+                         "permutation_type": "gene_set"})
+    else:
+        settings["multiple_testing"] = "Benjamini-Hochberg across all size-eligible gene sets"
+    inputs = {}
+    for key in (("significant", "background") if method == "ora" else ("ranked",)):
+        inputs[key] = _sha256((payload.get(key) or "").encode("utf-8"))
+    gmt = (payload.get("gmt") or "").strip()
+    settings["gene_sets"] = "custom" if gmt else "bundled Reactome v99 panel"
+    inputs["gmt"] = _sha256(gmt.encode("utf-8") if gmt else BUNDLED_GMT.read_bytes())
+    if map_mode == "bundled":
+        inputs["id_map"] = _sha256(BUNDLED_MAP.read_bytes())
+    elif map_mode == "custom":
+        inputs["id_map"] = _sha256((payload.get("id_map") or "").encode("utf-8"))
+    manifest = {"software_version": __version__, "settings": settings, "input_sha256": inputs}
+    canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    manifest["analysis_sha256"] = _sha256(canonical)
+    return manifest
 
 
 def analyse(payload: dict) -> dict:
@@ -148,6 +181,7 @@ def analyse(payload: dict) -> dict:
         "method": method,
         "count": len(results),
         "results": results,
+        "analysis": _analysis_manifest(payload, method, direction, map_mode, min_size, max_size, permutations, seed),
         "mapping": {
             "applied": bool(table),
             "mode": map_mode,
