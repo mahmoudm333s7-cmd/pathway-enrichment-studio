@@ -18,7 +18,7 @@ def test_api_runs_ora_on_the_bundled_panel():
     payload = {"method": "ora", "significant": _text("panel_significant_symbols.txt"),
                "background": _text("panel_background_symbols.txt"), "map_mode": "bundled"}
     out = enrich.analyse(payload)
-    assert out["count"] == 10
+    assert out["count"] == 12
     assert out["results"][0]["pathway"] == "Cellular response to hypoxia"
     assert out["mapping"]["overlap_fraction"] == 1.0
     assert out["mapping"]["groups"]["background"]["input_ids"] == 1204
@@ -50,3 +50,28 @@ def test_api_enforces_the_work_budget(monkeypatch):
 def test_api_rejects_empty_input():
     with pytest.raises(enrich.BadRequest, match="significant gene list is empty"):
         enrich.analyse({"method": "ora", "significant": "", "background": "TP53", "map_mode": "bundled"})
+
+
+def test_manifest_fingerprints_settings_and_inputs_without_raw_data():
+    payload = {"method": "ora", "map_mode": "none", "min_size": 1,
+               "significant": "TP53\nBRCA1\nEGFR", "background": "TP53\nBRCA1\nEGFR\nAKT1",
+               "gmt": "A\tdesc\tTP53\tBRCA1\tEGFR\nB\tdesc\tAKT1"}
+    first = enrich.analyse(payload)["analysis"]
+    assert first == enrich.analyse(payload)["analysis"]
+    assert "TP53" not in str(first)
+    assert len(first["analysis_sha256"]) == 64
+    assert "seed" not in first["settings"]
+    changed = enrich.analyse({**payload, "min_size": 2})["analysis"]
+    assert changed["analysis_sha256"] != first["analysis_sha256"]
+    changed_input = enrich.analyse({**payload, "significant": "TP53"})["analysis"]
+    assert changed_input["input_sha256"]["significant"] != first["input_sha256"]["significant"]
+
+
+def test_api_ora_adjusts_for_zero_overlap_sets():
+    out = enrich.analyse({"method": "ora", "map_mode": "none", "min_size": 1,
+                          "significant": "TP53\nBRCA1\nEGFR",
+                          "background": "TP53\nBRCA1\nEGFR\nAKT1\nKRAS\nPTEN\nMYC\nBRAF\nAPC\nRB1",
+                          "gmt": "A\tdesc\tTP53\tBRCA1\tEGFR\nB\tdesc\tAKT1\tKRAS\tPTEN"})
+    assert out["count"] == 2
+    assert out["results"][0]["adjusted_p_value"] == pytest.approx(2 / 120)
+    assert out["results"][1]["overlap"] == 0

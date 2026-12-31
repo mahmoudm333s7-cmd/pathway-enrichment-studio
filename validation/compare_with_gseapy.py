@@ -16,7 +16,7 @@ from pathlib import Path
 
 import gseapy as gp
 import pandas as pd
-from scipy.stats import spearmanr
+from scipy.stats import false_discovery_control, spearmanr
 
 from pathway_enrichment_studio.gsea import run_gsea
 from pathway_enrichment_studio.ids import map_ids, map_ranked_rows, read_id_map
@@ -36,18 +36,28 @@ def compare_ora(sets, significant, background):
     frame = gp.enrich(gene_list=sorted(significant), gene_sets={k: sorted(v) for k, v in sets.items()},
                       background=sorted(background), outdir=None, verbose=False).results
     theirs = {row["Term"]: row for _, row in frame.iterrows()}
-    shared = sorted(set(ours) & set(theirs))
+    # GSEApy omits zero-overlap terms. Restore their p=1 values and apply
+    # BH to the same size-eligible family before comparing adjusted values.
+    missing = sorted(set(ours) - set(theirs))
+    if any(ours[t]["overlap"] != 0 for t in missing):
+        raise ValueError("GSEApy omitted a term with nonzero overlap")
+    terms = sorted(ours)
+    reference_p = [float(theirs[t]["P-value"]) if t in theirs else 1.0 for t in terms]
+    reference_q = dict(zip(terms, map(float, false_discovery_control(reference_p, method="bh"))))
+    reference_p = dict(zip(terms, reference_p))
+    shared = terms
     p_ours = [ours[t]["p_value"] for t in shared]
-    p_theirs = [float(theirs[t]["P-value"]) for t in shared]
-    q_theirs = [float(theirs[t]["Adjusted P-value"]) for t in shared]
+    p_theirs = [reference_p[t] for t in shared]
+    q_theirs = [reference_q[t] for t in shared]
     q_ours = [ours[t]["adjusted_p_value"] for t in shared]
     return {
-        "terms_ours": len(ours), "terms_gseapy": len(theirs), "terms_shared": len(shared),
+        "terms_ours": len(ours), "terms_gseapy": len(theirs), "terms_shared": len(set(ours) & set(theirs)),
         "term_jaccard": round(jaccard(ours, theirs), 4),
         "max_abs_p_difference": max((abs(a - b) for a, b in zip(p_ours, p_theirs)), default=None),
         "max_abs_q_difference": max((abs(a - b) for a, b in zip(q_ours, q_theirs)), default=None),
         "spearman_p": round(float(spearmanr(p_ours, p_theirs).statistic), 6) if len(shared) > 2 else None,
-        "rows": [{"pathway": t, "p_ours": ours[t]["p_value"], "p_gseapy": float(theirs[t]["P-value"]),
+        "zero_overlap_terms_restored": len(missing),
+        "rows": [{"pathway": t, "p_ours": ours[t]["p_value"], "p_gseapy": reference_p[t],
                   "q_ours": ours[t]["adjusted_p_value"], "q_gseapy": q_theirs[i]}
                  for i, t in enumerate(shared)],
     }
@@ -106,11 +116,12 @@ def render_markdown(payload: dict) -> str:
         "| --- | --- |",
         f"| Gene sets tested (this tool / GSEApy) | {ora['terms_ours']} / {ora['terms_gseapy']} |",
         f"| Shared gene sets (Jaccard) | {ora['terms_shared']} ({ora['term_jaccard']}) |",
+        f"| Zero-overlap terms restored for BH | {ora['zero_overlap_terms_restored']} |",
         f"| Largest absolute p-value difference | {ora['max_abs_p_difference']:.3e} |",
-        f"| Largest absolute BH q-value difference | {ora['max_abs_q_difference']:.3e} |",
+        f"| Largest absolute BH q-value difference after family alignment | {ora['max_abs_q_difference']:.3e} |",
         f"| Spearman correlation of p-values | {ora['spearman_p']} |",
         "",
-        "| Pathway | p (this tool) | p (GSEApy) | BH q (this tool) | BH q (GSEApy) |",
+        "| Pathway | p (this tool) | p (reference) | BH q (this tool) | BH q (reference) |",
         "| --- | --- | --- | --- | --- |",
     ]
     for row in ora["rows"]:
@@ -143,8 +154,8 @@ def render_markdown(payload: dict) -> str:
         "",
         "- Enrichment scores agree to floating-point precision and the NES ranking is identical, so the "
         "running-sum implementation matches the reference.",
-        "- ORA p-values and BH-adjusted values agree to about 1e-12, which is numerical noise: the "
-        "hypergeometric tail and the adjustment are the same computation.",
+        "- For ORA, GSEApy's raw p-values are supplemented with p=1 for omitted zero-overlap "
+        "terms. SciPy then applies BH across the same size-eligible family as this tool.",
         "- NES values differ by up to a few hundredths because each tool normalizes by its own null "
         "distribution mean, drawn from independent permutations with different RNG streams.",
         "- Nominal GSEA p-values are not expected to match: this tool adds the +1 correction to both "
