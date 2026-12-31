@@ -26,7 +26,7 @@ a:hover { color: var(--orange); }
 }
 .masthead-inner { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.025em; color: #fff; }
-.brand svg { width: 30px; height: 30px; color: #82d6c9; }
+.brand-mark { display: block; width: 36px; height: 36px; color: #82d6c9; }
 .masthead nav { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
 .masthead nav a { color: #d0e4e8; text-decoration: none; }
 .masthead nav a:hover { color: #fff; text-decoration: underline; }
