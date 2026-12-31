@@ -5,64 +5,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pathway Enrichment Studio</title>
-<style>
-  :root { --ink:#18202a; --muted:#5b6573; --line:#e3e7ec; --accent:#2f5fd0; --warn:#b45309; --bad:#b42318; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fbfbfc; }
-  header { padding:28px 20px 12px; max-width:1080px; margin:0 auto; }
-  h1 { margin:0 0 6px; font-size:26px; letter-spacing:-.01em; }
-  .sub { color:var(--muted); margin:0; max-width:820px; }
-  main { max-width:1080px; margin:0 auto; padding:0 20px 60px; }
-  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; margin:16px 0; }
-  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 14px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
-  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
-  input[type=file], input[type=number], input[type=text], select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
-  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; }
-  button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button:disabled { opacity:.55; cursor:progress; }
-  button.ghost { background:#fff; color:var(--accent); }
-  a { color:var(--accent); }
-  .privacy { border-left:3px solid var(--accent); padding-left:12px; }
-  pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f5f7fa; padding:12px; border-radius:8px; font-size:12px; }
-  #results, #mapping { overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; font-size:13px; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
-  .num { text-align:right; font-variant-numeric:tabular-nums; }
-  .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
-  .banner { border-radius:9px; padding:12px 14px; margin:14px 0; font-size:14px; }
-  .banner.error { background:#fef3f2; border:1px solid #fda29b; color:var(--bad); }
-  .banner.warn { background:#fffaeb; border:1px solid #fedf89; color:var(--warn); }
-  .banner.ok { background:#f0f9ff; border:1px solid #b9e0fe; color:#175cd3; }
-  .muted { color:var(--muted); }
-  details summary { cursor:pointer; color:var(--accent); font-size:13px; }
-  .scroll { max-height:320px; overflow:auto; }
-  #chart svg { width:100%; height:auto; display:block; }
-  .hidden { display:none; }
-</style>
+<link rel="stylesheet" href="/studio.css">
 </head>
 <body>
 <header>
-  <h1>Pathway Enrichment Studio</h1>
-  <p class="sub">Over-representation analysis and preranked GSEA for gene-level results. Identifier mapping is
-  explicit and audited: a namespace mismatch stops the analysis with a message instead of returning an empty
-  table. Same analysis code as the command-line tool.</p>
-  <p class="sub"><a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio">GitHub repository</a> ·
-  <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio#statistics-and-interpretation">Methods and interpretation</a> ·
-  <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio#quick-start-with-the-bundled-data">CLI guide</a></p>
+  <div class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M3 25h26M4 23l5-3 4-10 4 7 4-12 7 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Pathway Studio
+      </div>
+      <nav aria-label="Project resources">
+        <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio">GitHub</a>
+        <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio#statistics-and-interpretation">Methods</a>
+        <a href="https://github.com/mahmoudm333s7-cmd/pathway-enrichment-studio#quick-start-with-the-bundled-data">CLI guide</a>
+      </nav>
+    </div>
+  </div>
+  <div class="hero">
+    <div class="hero-copy">
+      <h1>Pathway Enrichment Studio</h1>
+      <p>Explore gene sets with over-representation analysis and preranked GSEA. Inspect identifier mapping and export reproducible results.</p>
+    </div>
+    <figure class="plot-figure">
+      <svg viewBox="0 0 390 175" role="img" aria-label="Illustration of a running enrichment score across ranked genes">
+        <g stroke="#a9c9ca" stroke-width="1" fill="none">
+          <path d="M32 26H375 M32 58H375 M32 90H375 M32 122H375"/>
+          <path d="M32 14V126H375"/>
+        </g>
+        <g fill="#005459" font-size="11" font-family="Segoe UI, Arial, sans-serif">
+          <text x="32" y="11">Enrichment score</text>
+          <text x="375" y="163" text-anchor="end">Ranked genes</text>
+        </g>
+        <path class="plot-curve" d="M32 121 L43 112 L50 91 L59 86 L69 60 L77 65 L86 34 L96 29 L107 42 L119 43 L130 51 L144 57 L157 59 L172 70 L190 72 L206 81 L222 83 L239 91 L258 93 L275 101 L292 104 L309 109 L330 111 L351 119 L375 122"
+          fill="none" stroke="#006b70" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g stroke="#b95121" stroke-width="2">
+          <path d="M43 130v13 M50 130v13 M69 130v13 M86 130v13 M96 130v13 M119 130v13 M144 130v13 M172 130v13 M206 130v13 M258 130v13 M309 130v13 M351 130v13"/>
+        </g>
+        <circle cx="96" cy="29" r="4.5" fill="#b95121" stroke="#cde9e3" stroke-width="2"/>
+      </svg>
+      <figcaption>Illustrative GSEA profile</figcaption>
+    </figure>
+  </div>
 </header>
 
 <main>
+  <div class="workspace">
   <section>
-    <h2>1. Inputs</h2>
-    <div class="row" style="margin-bottom:14px">
+    <h2>Analysis inputs</h2>
+    <div class="row example-row">
       <button id="load_example" class="ghost" type="button">Load example data</button>
       <span class="muted" id="example_status" role="status"></span>
     </div>
     <p class="note privacy">Files are sent to the hosted analysis server when you run an analysis. Do not upload
     confidential or sensitive data. For private analyses, use the local CLI.</p>
-    <div class="row" style="margin-bottom:14px">
+    <div class="method-field">
       <div>
         <label for="method">Method</label>
         <select id="method">
@@ -94,12 +93,12 @@
   </section>
 
   <section>
-    <h2>2. Gene sets and identifiers</h2>
+    <h2>Gene sets and identifiers</h2>
     <div class="grid">
       <div>
         <label for="gmt_mode">Gene sets</label>
         <select id="gmt_mode">
-          <option value="bundled">Bundled Reactome v99 panel (12 human pathways)</option>
+          <option value="bundled">Reactome v99 (12 human pathways)</option>
           <option value="custom">Upload a GMT file</option>
         </select>
       </div>
@@ -110,7 +109,7 @@
       <div>
         <label for="map_mode">Identifier map</label>
         <select id="map_mode">
-          <option value="bundled">Bundled HGNC symbol to Ensembl</option>
+          <option value="bundled">HGNC symbols to Ensembl</option>
           <option value="custom">Upload a map (from_id / to_id TSV)</option>
           <option value="none">No map</option>
         </select>
@@ -129,15 +128,15 @@
     </div>
   </section>
 
-  <section>
-    <h2>3. Parameters</h2>
+  <section class="parameters">
+    <h2>Analysis parameters</h2>
     <div class="grid">
       <div><label for="min_size">Minimum gene-set size</label><input type="number" id="min_size" value="5" min="1" max="500"></div>
       <div><label for="max_size">Maximum gene-set size</label><input type="number" id="max_size" value="500" min="1" max="5000"></div>
       <div class="gsea-parameter hidden"><label for="permutations">Permutations (GSEA)</label><input type="number" id="permutations" value="1000" min="100" max="2000" step="100"></div>
       <div class="gsea-parameter hidden"><label for="seed">Random seed</label><input type="number" id="seed" value="7" min="0" max="1000000"></div>
     </div>
-    <div class="row" style="margin-top:16px">
+    <div class="row run-row">
       <button id="run">Run analysis</button>
       <button id="download" class="ghost hidden">Download results TSV</button>
       <span class="muted" id="status" role="status"></span>
@@ -147,7 +146,8 @@
     genome-scale runs.</p>
   </section>
 
-  <div id="messages"></div>
+  </div>
+  <div id="messages" role="status" aria-live="polite"></div>
 
   <section id="mapping_section" class="hidden">
     <h2>Identifier mapping</h2>
@@ -168,6 +168,7 @@
     version before reading anything into these numbers.</p>
   </section>
 </main>
+<footer class="page-footer">Pathway Enrichment Studio · ORA and preranked GSEA</footer>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -322,11 +323,11 @@ function drawChart(results, method) {
     const barLength = Math.abs(row.value) * scale;
     const x = row.value >= 0 ? zero : zero - barLength;
     svg += `<text x="${padLeft - 10}" y="${y + rowHeight / 2 + 4}" text-anchor="end" font-size="12"
-      fill="#18202a">${escapeHtml(row.label.length > 34 ? row.label.slice(0, 32) + "..." : row.label)}</text>`;
+      fill="#102c3a">${escapeHtml(row.label.length > 34 ? row.label.slice(0, 32) + "..." : row.label)}</text>`;
     svg += `<rect x="${x}" y="${y + 6}" width="${Math.max(barLength, 0.5)}" height="${rowHeight - 12}"
-      fill="${row.value >= 0 ? "#2f5fd0" : "#b42318"}" rx="2"></rect>`;
+      fill="${row.value >= 0 ? "#006b70" : "#b95121"}" rx="2"></rect>`;
     svg += `<text x="${row.value >= 0 ? x + barLength + 6 : x - 6}" y="${y + rowHeight / 2 + 4}"
-      text-anchor="${row.value >= 0 ? "start" : "end"}" font-size="11" fill="#5b6573">${row.value.toFixed(2)}</text>`;
+      text-anchor="${row.value >= 0 ? "start" : "end"}" font-size="11" fill="#48616d">${row.value.toFixed(2)}</text>`;
   });
   if (method === "gsea") {
     svg += `<line x1="${zero}" y1="${padTop}" x2="${zero}" y2="${height - padTop}" stroke="#c8ced6"></line>`;
